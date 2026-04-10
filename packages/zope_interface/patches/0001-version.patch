@@ -1,0 +1,13 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 3b3f3c0..554a4dc 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
+ 
+ [project]
+ name = "zope.interface"
+-version = "8.2"
++version = "8.2.0"
+ description = "Interfaces for Python"
+ keywords = ["interface", "components", "plugins"]
+ dynamic = ["readme"]

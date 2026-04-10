@@ -1,0 +1,11 @@
+package:
+  name: scrapy
+  version: 2.14.2
+  top-level:
+    - scrapy
+requirements:
+  run:
+    - twisted
+source:
+  url: https://github.com/scrapy/scrapy/archive/refs/tags/2.14.2.tar.gz
+  sha256: 2715266c792f42801a2796ee65622b38fdb05ec320c8bfef6e678c3a62a28e56

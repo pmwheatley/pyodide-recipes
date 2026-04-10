@@ -1,0 +1,156 @@
+diff --git a/src/twisted/internet/asyncioreactor.py b/src/twisted/internet/asyncioreactor.py
+index cd1cf65f05..667045819c 100644
+--- a/src/twisted/internet/asyncioreactor.py
++++ b/src/twisted/internet/asyncioreactor.py
+@@ -152,6 +152,9 @@ class AsyncioSelectorReactor(PosixReactorBase):
+                 fd, callWithLogger, reader, self._readOrWrite, reader, True
+             )
+             self._readers[reader] = fd
++        except NotImplementedError as e:
++            self._unregisterFDInAsyncio(fd)
++            self._continuousPolling.addReader(reader)
+         except OSError as e:
+             self._unregisterFDInAsyncio(fd)
+             if e.errno == errno.EPERM:
+@@ -172,7 +175,7 @@ class AsyncioSelectorReactor(PosixReactorBase):
+                 fd, callWithLogger, writer, self._readOrWrite, writer, False
+             )
+             self._writers[writer] = fd
+-        except PermissionError:
++        except ( PermissionError, NotImplementedError ):
+             self._unregisterFDInAsyncio(fd)
+             # epoll(7) doesn't support certain file descriptors,
+             # e.g. filesystem files, so for those we just poll
+diff --git a/src/twisted/internet/fdesc.py b/src/twisted/internet/fdesc.py
+index b95755222d..0f4d0a6f0c 100644
+--- a/src/twisted/internet/fdesc.py
++++ b/src/twisted/internet/fdesc.py
+@@ -17,6 +17,8 @@ except ImportError:
+ else:
+     fcntl = _fcntl
+
++fcntl = None
++
+ # twisted imports
+ from twisted.internet.main import CONNECTION_DONE, CONNECTION_LOST
+
+@@ -25,18 +27,18 @@ def setNonBlocking(fd):
+     """
+     Set the file description of the given file descriptor to non-blocking.
+     """
+-    flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+-    flags = flags | os.O_NONBLOCK
+-    fcntl.fcntl(fd, fcntl.F_SETFL, flags)
++    # flags = fcntl.fcntl(fd, fcntl.F_GETFL)
++    # flags = flags | os.O_NONBLOCK
++    # fcntl.fcntl(fd, fcntl.F_SETFL, flags)
+
+
+ def setBlocking(fd):
+     """
+     Set the file description of the given file descriptor to blocking.
+     """
+-    flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+-    flags = flags & ~os.O_NONBLOCK
+-    fcntl.fcntl(fd, fcntl.F_SETFL, flags)
++    # flags = fcntl.fcntl(fd, fcntl.F_GETFL)
++    # flags = flags & ~os.O_NONBLOCK
++    # fcntl.fcntl(fd, fcntl.F_SETFL, flags)
+
+
+ if fcntl is None:
+diff --git a/src/twisted/internet/posixbase.py b/src/twisted/internet/posixbase.py
+index d9fa8a9a55..e142613762 100644
+--- a/src/twisted/internet/posixbase.py
++++ b/src/twisted/internet/posixbase.py
+@@ -59,7 +59,7 @@ except ImportError:
+ else:
+     ssl = _ssl
+
+-unixEnabled = platformType == "posix"
++unixEnabled = False
+
+ processEnabled = False
+ if unixEnabled:
+@@ -150,19 +150,19 @@ class PosixReactorBase(_DisconnectSelectableMixin, ReactorBase):
+         """
+         baseHandling = super()._signalsFactory()
+         # If we're on a platform that uses signals for process event signaling
+-        if platformType == "posix":
+-            # Compose ...
+-            return _MultiSignalHandling(
+-                (
+-                    # the base signal handling behavior ...
+-                    baseHandling,
+-                    # with our extra SIGCHLD handling behavior.
+-                    _ChildSignalHandling(
+-                        self._addInternalReader,
+-                        self._removeInternalReader,
+-                    ),
+-                )
+-            )
++        # if platformType == "posix":
++        #     # Compose ...
++        #     return _MultiSignalHandling(
++        #         (
++        #             # the base signal handling behavior ...
++        #             baseHandling,
++        #             # with our extra SIGCHLD handling behavior.
++        #             _ChildSignalHandling(
++        #                 self._addInternalReader,
++        #                 self._removeInternalReader,
++        #             ),
++        #         )
++        #     )
+
+         # Otherwise just use the base behavior
+         return baseHandling
+diff --git a/src/twisted/internet/unix.py b/src/twisted/internet/unix.py
+index b33ef29974..96c8b9262c 100644
+--- a/src/twisted/internet/unix.py
++++ b/src/twisted/internet/unix.py
+@@ -34,8 +34,8 @@ except ImportError:
+ else:
+     sendmsg = _sendmsg
+
+-if not hasattr(socket, "AF_UNIX"):
+-    raise ImportError("UNIX sockets not supported on this platform")
++# if not hasattr(socket, "AF_UNIX"):
++#     raise ImportError("UNIX sockets not supported on this platform")
+
+
+ def _ancillaryDescriptor(fd):
+diff --git a/src/twisted/python/runtime.py b/src/twisted/python/runtime.py
+index 5e9c71357e..2ac831176a 100644
+--- a/src/twisted/python/runtime.py
++++ b/src/twisted/python/runtime.py
+@@ -170,17 +170,18 @@ class Platform:
+                 return True
+
+     def supportsThreads(self) -> bool:
+-        """
+-        Can threads be created?
+-
+-        @return: C{True} if the threads are supported on the current platform.
+-        """
+-        try:
+-            import threading
+-
+-            return threading is not None  # shh pyflakes
+-        except ImportError:
+-            return False
++        # """
++        # Can threads be created?
++        #
++        # @return: C{True} if the threads are supported on the current platform.
++        # """
++        # try:
++        #     import threading
++        #
++        #     return threading is not None  # shh pyflakes
++        # except ImportError:
++        #     return False
++        return False
+
+     def supportsINotify(self) -> bool:
+         """

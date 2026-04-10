@@ -1,0 +1,13 @@
+package:
+  name: twisted
+  version: 24.11.0
+  top-level:
+    - twisted
+requirements:
+  run:
+    - zope_interface
+source:
+  url: https://github.com/twisted/twisted/archive/refs/tags/twisted-24.11.0.tar.gz
+  sha256: a71c310f984f58d28b09a6b2e12b7b348c856a8dad63a67a1979875a223257fe
+  patches:
+    - patches/0001-pyodide-support.patch

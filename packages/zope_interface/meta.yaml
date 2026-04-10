@@ -1,0 +1,10 @@
+package:
+  name: zope_interface
+  version: 8.2.0
+  top-level:
+    - zope_interface
+source:
+  url: https://github.com/zopefoundation/zope.interface/archive/refs/tags/8.2.tar.gz
+  sha256: 07bfe8f819dd5bb4d14e2fbfe2f4d043d2e000b99a229b8b182801ef9a9c4357
+  patches:
+    - patches/0001-version.patch
